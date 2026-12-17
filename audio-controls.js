@@ -1,16 +1,21 @@
 (() => {
-  const player = document.getElementById('recordedPlayer');
-  const choice = document.getElementById('recordedChoice');
+  const player = document.createElement('audio');
   const status = document.getElementById('audioState');
   const introButton = document.getElementById('introAudio');
   const readButton = document.getElementById('readAudio');
   const pauseButton = document.getElementById('pauseAudio');
   const stopButton = document.getElementById('stopAudio');
 
-  if (!player || !choice || !status || !introButton || !readButton || !pauseButton || !stopButton) {
-    console.error('Controles de narração gravada indisponíveis: elementos necessários não encontrados.');
+  if (!status || !introButton || !readButton || !pauseButton || !stopButton) {
+    console.error('Controles de áudio indisponíveis: elementos necessários não encontrados.');
     return;
   }
+
+  player.preload = 'none';
+  player.playsInline = true;
+  player.hidden = true;
+  player.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(player);
 
   const files = {
     apresentacao: 'apresentacao.mp3',
@@ -28,6 +33,7 @@
     espacos: 'Espaços',
     avaliacao: 'Avaliação'
   };
+  let currentTrack = '';
 
   function setStatus(message, playing = false) {
     status.textContent = message;
@@ -43,7 +49,7 @@
       return false;
     }
 
-    choice.value = name;
+    currentTrack = name;
     const source = new URL(file, document.baseURI).href;
     if (player.src !== source) {
       player.pause();
@@ -100,18 +106,8 @@
     }
   }, true);
 
-  document.addEventListener('change', event => {
-    if (event.target !== choice) return;
-    event.stopImmediatePropagation();
-    player.pause();
-    if (loadRecording(choice.value)) {
-      setStatus(`Áudio pronto: ${labels[choice.value]}. Toque em reproduzir.`);
-    }
-  }, true);
-
   player.addEventListener('playing', () => {
-    const name = choice.value;
-    setStatus(`Reproduzindo: ${labels[name] || 'gravação'}.`, true);
+    setStatus(`Reproduzindo: ${labels[currentTrack] || 'gravação'}.`, true);
   });
   player.addEventListener('pause', () => {
     if (!player.ended && player.currentTime > 0) {
@@ -129,6 +125,5 @@
 
   introButton.disabled = false;
   readButton.disabled = false;
-  choice.value = 'apresentacao';
   setStatus('Escolha “Apresentar site” ou “Ler página” para ouvir a gravação.');
 })();
