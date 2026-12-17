@@ -5,15 +5,16 @@
   const readButton = document.getElementById('readAudio');
   const pauseButton = document.getElementById('pauseAudio');
   const stopButton = document.getElementById('stopAudio');
+  const speedControl = document.getElementById('voiceSpeed');
 
-  if (!status || !introButton || !readButton || !pauseButton || !stopButton) {
+  if (!status || !introButton || !readButton || !pauseButton || !stopButton || !speedControl) {
     console.error('Controles de áudio indisponíveis: elementos necessários não encontrados.');
     return;
   }
 
   player.preload = 'none';
   player.playsInline = true;
-  player.hidden = true;
+  player.controls = false;
   player.setAttribute('aria-hidden', 'true');
   document.body.appendChild(player);
 
@@ -35,6 +36,16 @@
   };
   let currentTrack = '';
 
+  function applyPlaybackRate() {
+    const rate = Number(speedControl.value);
+    if (Number.isFinite(rate) && rate > 0) {
+      player.playbackRate = rate;
+      player.defaultPlaybackRate = rate;
+    }
+  }
+
+  applyPlaybackRate();
+
   function setStatus(message, playing = false) {
     status.textContent = message;
     pauseButton.disabled = !playing;
@@ -50,12 +61,17 @@
     }
 
     currentTrack = name;
-    const source = new URL(file, document.baseURI).href;
+    const sourceUrl = new URL(file, document.baseURI);
+    sourceUrl.searchParams.set('v', 'audio-20261217');
+    const source = sourceUrl.href;
     if (player.src !== source) {
       player.pause();
       player.src = source;
       player.load();
+    } else if (player.ended) {
+      player.currentTime = 0;
     }
+    applyPlaybackRate();
     return true;
   }
 
@@ -121,6 +137,10 @@
   player.addEventListener('error', () => {
     setStatus('Não foi possível carregar este áudio. Verifique a conexão e tente novamente.');
     console.error('Falha ao carregar o arquivo de áudio:', player.currentSrc);
+  });
+  speedControl.addEventListener('change', () => {
+    applyPlaybackRate();
+    status.textContent = `Velocidade ajustada para ${speedControl.value.replace('.', ',')}×.`;
   });
 
   introButton.disabled = false;
