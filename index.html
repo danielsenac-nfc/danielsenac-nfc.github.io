@@ -181,4 +181,4 @@ swipeSurface.addEventListener('touchstart',e=>{if(e.touches.length!==1){touchSta
 swipeSurface.addEventListener('touchend',e=>{if(!touchStart||e.changedTouches.length!==1)return;const t=e.changedTouches[0],dx=t.clientX-touchStart.x,dy=t.clientY-touchStart.y;const elapsed=Date.now()-touchStart.time;touchStart=null;if(Math.abs(dx)<42||Math.abs(dx)<Math.abs(dy)*1.25||elapsed>1500)return;const current=pageOrder.indexOf(active),next=current+(dx<0?1:-1);if(next<0||next>=pageOrder.length)return;const page=swipeSurface.querySelector('.page');navigate(pageOrder[next]);},{passive:true});
 swipeSurface.addEventListener('touchcancel',()=>touchStart=null,{passive:true});
 document.getElementById('recordedChoice').addEventListener('change',e=>{const player=document.getElementById('recordedPlayer');player.pause();player.src=e.target.value+'.mp3';player.load();});
-</script></body></html>
+</script><script src="audio-controls.js"></script></body></html>
