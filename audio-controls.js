@@ -5,6 +5,8 @@
   const readButton = document.getElementById('readAudio');
   const pauseButton = document.getElementById('pauseAudio');
   const stopButton = document.getElementById('stopAudio');
+  const speakButton = document.getElementById('speak');
+  const speakStatus = document.getElementById('speakStatus');
   const speedControl = document.getElementById('voiceSpeed');
 
   if (!status || !introButton || !readButton || !pauseButton || !stopButton || !speedControl) {
@@ -88,13 +90,13 @@
   }
 
   function activeSection() {
-    const selected = document.querySelector('.nav button[aria-current="page"]')?.dataset.page;
+    const selected = document.documentElement.getAttribute('data-page');
     const route = new URL(location.href).searchParams.get('pagina');
     return files[selected] ? selected : (files[route] ? route : 'inicio');
   }
 
   document.addEventListener('click', event => {
-    const button = event.target.closest('#introAudio, #readAudio, #pauseAudio, #stopAudio');
+    const button = event.target.closest('#introAudio, #readAudio, #pauseAudio, #stopAudio, #speak');
     if (!button) return;
 
     event.preventDefault();
@@ -104,6 +106,9 @@
       playRecording('apresentacao');
     } else if (button === readButton) {
       playRecording(activeSection());
+    } else if (button === speakButton) {
+      playRecording('exposicoes');
+      if (speakStatus) speakStatus.textContent = 'Reproduzindo a gravação da página de Exposições.';
     } else if (button === pauseButton) {
       if (player.paused) {
         player.play().then(() => setStatus('Leitura retomada.', true)).catch(error => {
