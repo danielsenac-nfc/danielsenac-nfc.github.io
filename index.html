@@ -275,7 +275,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif}.top{box-shadow:n
 /* Chrome Android: permitir gesto horizontal sem bloquear rolagem vertical. */
 @media (hover:none) and (pointer:coarse) {
   .swipe-hint{display:flex;flex-wrap:wrap;gap:8px}
-  #conteudo{touch-action:pan-y pinch-zoom}
+  #conteudo{touch-action:auto}
 }
 .swipe-nav-actions{display:flex;gap:6px;align-items:center}
 .swipe-nav-actions button{min-height:40px;min-width:40px}
@@ -624,50 +624,50 @@ body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif}.top{box-shadow:n
       paintSwipe();
     });
   }
-  /* Gestos horizontais no conteudo, com tolerancia a rolagem vertical. */
-  var touchStart = null;
+  /* Chrome Android: recognize horizontal swipes during touchmove.
+     Only cancel native scrolling after confirming horizontal intent. */
   var small = window.matchMedia('(max-width:800px)');
   var content = $('conteudo');
-  content.addEventListener('touchstart', function(e) {
-    if (!swipeOn || !small.matches || e.touches.length !== 1 || e.target.closest('input,textarea,select,dialog,.filterbar,.audio-bar,.nav,button')) { touchStart=null; return; }
-    var t=e.touches[0];
-    if(t.clientX < 20 || t.clientX > window.innerWidth-20) { touchStart=null; return; }
-    touchStart={x:t.clientX,y:t.clientY,time:Date.now()};
-  },{passive:true});
-  content.addEventListener('touchend', function(e) {
-    if(!touchStart || e.changedTouches.length!==1) return;
-    var t=e.changedTouches[0], dx=t.clientX-touchStart.x, dy=t.clientY-touchStart.y, elapsed=Date.now()-touchStart.time;
-    touchStart=null;
-    if(Math.abs(dx)<48 || Math.abs(dx)<Math.abs(dy)*1.35 || elapsed>1400) return;
-    var current=navLinks.findIndex(function(a){return a.getAttribute('aria-current')==='page';});
-    var next=current+(dx<0?1:-1);
-    if(current<0 || next<0 || next>=navLinks.length) return;
-    goRelative(dx<0?1:-1);
-  },{passive:true});
-  content.addEventListener('touchcancel',function(){touchStart=null;},{passive:true});
-
-  /* Fallback Pointer Events para Chrome Android. */
-  var pointerStart=null;
-  var lastSwipe=0;
+  var swipeTrack = null;
+  var lastSwipe = 0;
   function goRelative(direction) {
-    if(Date.now()-lastSwipe<450) return;
-    var current=navLinks.findIndex(function(a){return a.getAttribute('aria-current')==='page';});
-    var next=current+direction;
-    if(current<0 || next<0 || next>=navLinks.length) return;
-    lastSwipe=Date.now();
+    if (Date.now() - lastSwipe < 350) return;
+    var current = navLinks.findIndex(function(a){return a.getAttribute('aria-current') === 'page';});
+    var next = current + direction;
+    if (current < 0 || next < 0 || next >= navLinks.length) return;
+    lastSwipe = Date.now();
     navigateTo(navLinks[next].getAttribute('href').slice(1));
   }
-  content.addEventListener('pointerdown',function(e){
-    if(!swipeOn || !small.matches || e.pointerType!=='touch' || !e.isPrimary || e.target.closest('input,textarea,select,button,dialog,.filterbar')){pointerStart=null;return;}
-    pointerStart={id:e.pointerId,x:e.clientX,y:e.clientY,time:Date.now()};
-  },{passive:true});
-  content.addEventListener('pointerup',function(e){
-    if(!pointerStart || pointerStart.id!==e.pointerId) return;
-    var dx=e.clientX-pointerStart.x,dy=e.clientY-pointerStart.y,elapsed=Date.now()-pointerStart.time;
-    pointerStart=null;
-    if(Math.abs(dx)>=45 && Math.abs(dx)>Math.abs(dy)*1.3 && elapsed<1500)goRelative(dx<0?1:-1);
-  },{passive:true});
-  content.addEventListener('pointercancel',function(){pointerStart=null;},{passive:true});
+  content.addEventListener('touchstart', function(e) {
+    swipeTrack = null;
+    if (!swipeOn || !small.matches || e.touches.length !== 1) return;
+    if (e.target.closest('input,textarea,select,button,dialog,.filterbar,.audio-bar,[contenteditable="true"]')) return;
+    var t=e.touches[0];
+    if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return;
+    swipeTrack = {id:t.identifier, x:t.clientX, y:t.clientY, endX:t.clientX, endY:t.clientY, start:Date.now(), axis:null};
+  }, {passive:true});
+  content.addEventListener('touchmove', function(e) {
+    if (!swipeTrack || e.touches.length !== 1) return;
+    var t=e.touches[0];
+    if (t.identifier !== swipeTrack.id) return;
+    var dx=t.clientX-swipeTrack.x, dy=t.clientY-swipeTrack.y;
+    swipeTrack.endX=t.clientX;swipeTrack.endY=t.clientY;
+    if (!swipeTrack.axis && Math.max(Math.abs(dx),Math.abs(dy)) >= 12) {
+      swipeTrack.axis = Math.abs(dx) > Math.abs(dy)*1.25 ? 'horizontal' : 'vertical';
+    }
+    if (swipeTrack.axis === 'horizontal' && e.cancelable) e.preventDefault();
+  }, {passive:false});
+  content.addEventListener('touchend', function(e) {
+    if (!swipeTrack) return;
+    var t=Array.prototype.find.call(e.changedTouches,function(t){return t.identifier === swipeTrack.id;});
+    if (!t) return;
+    var dx=t.clientX-swipeTrack.x, dy=t.clientY-swipeTrack.y, elapsed=Date.now()-swipeTrack.start;
+    var axis=swipeTrack.axis;
+    swipeTrack=null;
+    if (axis !== 'horizontal' || Math.abs(dx)<45 || Math.abs(dx)<Math.abs(dy)*1.25 || elapsed>1800) return;
+    goRelative(dx<0 ? 1 : -1);
+  }, {passive:true});
+  content.addEventListener('touchcancel',function(){swipeTrack=null;},{passive:true});
   $('swipePrev').addEventListener('click',function(){goRelative(-1);});
   $('swipeNext').addEventListener('click',function(){goRelative(1);});
 
